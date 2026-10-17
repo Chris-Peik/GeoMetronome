@@ -1,0 +1,27 @@
+# Archivos generados y caché de Godot 4
+game/.godot/
+.godot/
+*.translation
+*.import
+
+# Exportaciones / builds compilados
+builds/
+export/
+*.exe
+*.x86_64
+*.pck
+*.apk
+*.aab
+*.ipa
+
+# Sistema operativo y editores
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
+*.swp
+
+# Archivos temporales de oficina
+~$*.docx
+~$*.xlsx
+~$*.pptx

@@ -1,0 +1,175 @@
+## main.gd
+## Escena raíz del prototipo. Gestiona:
+##   1. Instancia del jugador y proyectiles.
+##   2. Dibuja el borde de la arena (1600×1200 px centrada en origen).
+##   3. Camera2D con seguimiento suave (lerp) y pulso de zoom al ritmo BPM.
+##   4. Conexión de BeatClock.beat_occurred para disparar proyectiles.
+##
+## Conceptos de graficación aplicados:
+##   Unidad I  — Transformaciones 2D:
+##     · Traslación de cámara hacia el jugador usando interpolación lineal (lerp).
+##     · Escalamiento de zoom reactivo al pulso BPM (Camera2D.zoom).
+##   Unidad II — Sistema de cámara 2D:
+##     · Camera2D define un espacio de vista que traslada y escala el mundo.
+##       La proyección ortográfica 2D de Godot mapea coordenadas de mundo
+##       a coordenadas NDC (Normalized Device Coordinates) según:
+##         x_ndc = (x_mundo - cam_x) / (viewport_w / 2 · zoom_x)
+##     · Los límites de cámara (limit_left, etc.) restringen el rectángulo de
+##       vista para no mostrar el exterior de la arena.
+##   Unidad III — Curvas Bézier:
+##     · Disparo alternante beat par → lineal, beat impar → Bézier.
+##     · La curvatura alterna cada disparo para generar patrón visual.
+extends Node2D
+
+# ── Constantes de arena ───────────────────────────────────────────────────────
+const ARENA_W: float = 1600.0
+const ARENA_H: float = 1200.0
+const ARENA_HALF_W: float = ARENA_W * 0.5
+const ARENA_HALF_H: float = ARENA_H * 0.5
+
+# ── Configuración de cámara ───────────────────────────────────────────────────
+## Factor de suavizado del seguimiento; mayor → más rápido (8.0 recomendado)
+const CAM_LERP_SPEED: float = 6.0
+
+## Zoom base y zoom pico en el pulso BPM
+const CAM_ZOOM_BASE: float  = 1.0
+const CAM_ZOOM_BEAT: float  = 1.04   # 4% más cerca en el pulso
+
+# ── Escenas externas (precarga) ───────────────────────────────────────────────
+const ProjectileScene: PackedScene = preload("res://scenes/projectiles/projectile.tscn")
+
+# ── Nodos hijos ───────────────────────────────────────────────────────────────
+@onready var _beat_clock: BeatClock   = $BeatClock
+@onready var _camera: Camera2D        = $Camera2D
+@onready var _player: Player          = $Player
+@onready var _projectile_root: Node2D = $ProjectileRoot
+
+# ── Estado de disparo ─────────────────────────────────────────────────────────
+## Contador de beats para alternar modo de proyectil y curvatura
+var _beat_count: int = 0
+## Curvatura alternante: +1 derecha / -1 izquierda
+var _curve_side: int = 1
+
+
+# ─────────────────────────────────────────────────────────────────────────────
+func _ready() -> void:
+	# ── Configurar cámara ──────────────────────────────────────────────────
+	# Posición inicial alineada con el jugador
+	_camera.position = _player.position
+
+	# Límites de la cámara: coinciden con la arena para no mostrar el vacío
+	# El límite en píxeles es la semiarista (en coordenadas de mundo)
+	_camera.limit_left   = int(-ARENA_HALF_W)
+	_camera.limit_right  = int( ARENA_HALF_W)
+	_camera.limit_top    = int(-ARENA_HALF_H)
+	_camera.limit_bottom = int( ARENA_HALF_H)
+
+	# Zoom base
+	_camera.zoom = Vector2(CAM_ZOOM_BASE, CAM_ZOOM_BASE)
+
+	# ── Conectar señal del BeatClock ───────────────────────────────────────
+	_beat_clock.beat_occurred.connect(_on_beat_occurred)
+
+
+# ─────────────────────────────────────────────────────────────────────────────
+func _process(delta: float) -> void:
+	_update_camera(delta)
+
+
+## Seguimiento suave de la cámara hacia el jugador usando lerp.
+##
+## Matemática de interpolación:
+##   cam_pos_nueva = cam_pos_actual + (target - cam_pos_actual) · (speed · Δt)
+## con speed·Δt ≤ 1 esto garantiza convergencia sin sobrepasar el objetivo.
+##
+## Se llama cada frame (en _process) para suavizar el movimiento.
+func _update_camera(delta: float) -> void:
+	var target_pos: Vector2 = _player.global_position
+	_camera.position = _camera.position.lerp(target_pos, CAM_LERP_SPEED * delta)
+
+
+# ─────────────────────────────────────────────────────────────────────────────
+## Callback del BeatClock: se llama en cada pulso BPM.
+##
+## Comportamiento:
+##   1. Pulso de zoom: escala la cámara a CAM_ZOOM_BEAT y regresa a BASE
+##      con un Tween para simular un "latido" visual.
+##   2. Disparo: beat par → proyectil lineal, beat impar → proyectil Bézier.
+func _on_beat_occurred(beat_index: int) -> void:
+	_beat_count = beat_index
+
+	# ── Pulso de zoom en la cámara ─────────────────────────────────────────
+	_camera.zoom = Vector2(CAM_ZOOM_BEAT, CAM_ZOOM_BEAT)
+	var zoom_tween := create_tween()
+	zoom_tween.tween_property(
+		_camera, "zoom",
+		Vector2(CAM_ZOOM_BASE, CAM_ZOOM_BASE),
+		0.18
+	)
+
+	# ── Disparo rítmico ────────────────────────────────────────────────────
+	_spawn_projectile()
+
+
+## Instancia y configura un proyectil según el beat actual.
+## Los beats pares generan tiro lineal; los impares, curva Bézier.
+## La curvatura alterna de lado en cada disparo Bézier.
+func _spawn_projectile() -> void:
+	var proj: Projectile = ProjectileScene.instantiate()
+
+	# Añadir al contenedor de proyectiles (hijo de la escena principal)
+	_projectile_root.add_child(proj)
+
+	# Obtener datos del jugador
+	var spawn_pos: Vector2 = _player.global_position
+	var mouse_world: Vector2 = _player.get_global_mouse_position()
+	var shoot_dir: Vector2 = (mouse_world - spawn_pos).normalized()
+
+	if shoot_dir.is_zero_approx():
+		shoot_dir = Vector2.UP
+
+	# Alternar modo: par = lineal, impar = Bézier
+	if _beat_count % 2 == 0:
+		proj.init_linear(spawn_pos, shoot_dir)
+	else:
+		proj.init_bezier(spawn_pos, shoot_dir, _curve_side)
+		# Alternar curvatura izquierda/derecha en cada disparo Bézier
+		_curve_side = -_curve_side
+
+
+# ─────────────────────────────────────────────────────────────────────────────
+## _draw() se llama automáticamente por Godot cada frame de renderizado.
+## Dibujamos el borde de la arena y una cuadrícula de referencia.
+##
+## Concepto: draw_rect() en Node2D trabaja en coordenadas locales del nodo
+## (que para la raíz Main coinciden con las coordenadas de mundo).
+func _draw() -> void:
+	# Rectángulo de la arena (borde visible)
+	var arena_rect := Rect2(
+		Vector2(-ARENA_HALF_W, -ARENA_HALF_H),
+		Vector2(ARENA_W, ARENA_H)
+	)
+	draw_rect(arena_rect, Color(0.25, 0.35, 0.55, 1.0), false, 3.0)
+
+	# Fondo oscuro semitransparente dentro de la arena
+	draw_rect(arena_rect, Color(0.05, 0.07, 0.12, 0.92), true)
+
+	# ── Cuadrícula de referencia (cada 200 px) ─────────────────────────────
+	var grid_color := Color(0.15, 0.20, 0.30, 0.6)
+	var grid_step: float = 200.0
+
+	# Líneas verticales
+	var x: float = -ARENA_HALF_W + grid_step
+	while x < ARENA_HALF_W:
+		draw_line(Vector2(x, -ARENA_HALF_H), Vector2(x, ARENA_HALF_H), grid_color, 1.0)
+		x += grid_step
+
+	# Líneas horizontales
+	var y: float = -ARENA_HALF_H + grid_step
+	while y < ARENA_HALF_H:
+		draw_line(Vector2(-ARENA_HALF_W, y), Vector2(ARENA_HALF_W, y), grid_color, 1.0)
+		y += grid_step
+
+	# Cruz de ejes del origen (referencia del sistema de coordenadas)
+	draw_line(Vector2(-40, 0), Vector2(40, 0), Color(1, 0.3, 0.3, 0.8), 2.0)  # eje X
+	draw_line(Vector2(0, -40), Vector2(0, 40), Color(0.3, 1, 0.3, 0.8), 2.0)  # eje Y

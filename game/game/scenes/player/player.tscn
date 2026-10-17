@@ -1,0 +1,24 @@
+; Escena standalone del Jugador — para uso futuro o testing aislado.
+; En main.tscn el Player está inlineado directamente.
+;
+; Nodo raíz: CharacterBody2D (player.gd)
+;   ├─ CollisionShape2D  — cápsula de radio 14 px
+;   └─ BodyPolygon (Polygon2D) — triángulo azul orientado en eje +X
+
+[gd_scene format=3 uid="uid://player_scene_etapa1"]
+
+[ext_resource type="Script" path="res://scripts/entities/player.gd" id="1_player"]
+
+[sub_resource type="CapsuleShape2D" id="CapsuleShape2D_1"]
+radius = 14.0
+height = 28.0
+
+[node name="Player" type="CharacterBody2D"]
+script = ExtResource("1_player")
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="."]
+shape = SubResource("CapsuleShape2D_1")
+
+[node name="BodyPolygon" type="Polygon2D" parent="."]
+color = Color(0.3, 0.85, 1.0, 1.0)
+polygon = PackedVector2Array(20, 0, -14, -12, -20, 0, -14, 12)

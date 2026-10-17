@@ -1,0 +1,19 @@
+; Escena del Proyectil — corregida sin UIDs inventados en ext_resource.
+; Godot asignará UIDs reales al abrir el proyecto.
+;
+; Nodo raíz: Node2D (projectile.gd)
+;   └─ Visual (Polygon2D) — dardo amarillo orientado en eje +X local
+;
+; En modo lineal:  rotation fijo en init_linear().
+; En modo Bézier:  rotation = B'(t).angle() actualizado cada frame.
+
+[gd_scene format=3 uid="uid://projectile_scene_etapa1"]
+
+[ext_resource type="Script" path="res://scripts/entities/projectile.gd" id="1_proj"]
+
+[node name="Projectile" type="Node2D"]
+script = ExtResource("1_proj")
+
+[node name="Visual" type="Polygon2D" parent="."]
+color = Color(1.0, 0.85, 0.1, 1.0)
+polygon = PackedVector2Array(10, 0, -6, -4, -6, 4)

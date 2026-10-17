@@ -1,0 +1,44 @@
+; main.tscn — Escena raíz del prototipo (Etapa 1).
+;
+; CORRECCIÓN: ext_resource del Player ahora es type="Script" (no PackedScene).
+; El nodo Player (CharacterBody2D) se declara inline con sus hijos
+; CollisionShape2D y BodyPolygon directamente en esta escena.
+;
+; Árbol de nodos resultante:
+;   Main (Node2D) [main.gd]
+;   ├─ BeatClock (Node) [beat_clock.gd]
+;   ├─ Camera2D
+;   ├─ Player (CharacterBody2D) [player.gd]
+;   │   ├─ CollisionShape2D
+;   │   └─ BodyPolygon (Polygon2D)
+;   └─ ProjectileRoot (Node2D)
+
+[gd_scene format=3 uid="uid://bnjnjpx8tcke5"]
+
+[ext_resource type="Script" uid="uid://main_gd_etapa1" path="res://scenes/main/main.gd" id="1_main"]
+[ext_resource type="Script" uid="uid://b76ja8bml7qed" path="res://scripts/core/beat_clock.gd" id="2_beat"]
+[ext_resource type="Script" uid="uid://player_gd_etapa1" path="res://scripts/entities/player.gd" id="3_player"]
+
+[sub_resource type="CapsuleShape2D" id="CapsuleShape2D_1"]
+radius = 14.0
+height = 28.0
+
+[node name="Main" type="Node2D"]
+script = ExtResource("1_main")
+
+[node name="BeatClock" type="Node" parent="."]
+script = ExtResource("2_beat")
+
+[node name="Camera2D" type="Camera2D" parent="."]
+
+[node name="Player" type="CharacterBody2D" parent="."]
+script = ExtResource("3_player")
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="Player"]
+shape = SubResource("CapsuleShape2D_1")
+
+[node name="BodyPolygon" type="Polygon2D" parent="Player"]
+color = Color(0.3, 0.85, 1.0, 1.0)
+polygon = PackedVector2Array(20, 0, -14, -12, -20, 0, -14, 12)
+
+[node name="ProjectileRoot" type="Node2D" parent="."]
