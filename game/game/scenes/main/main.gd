@@ -4,6 +4,7 @@
 ##   2. Dibuja el borde de la arena (1600×1200 px centrada en origen).
 ##   3. Camera2D con seguimiento suave (lerp) y pulso de zoom al ritmo BPM.
 ##   4. Conexión de BeatClock.beat_occurred para disparar proyectiles.
+##   5. (Micro-paso 2A) Generación procedural de obstáculos estáticos via RoomGen.
 ##
 ## Conceptos de graficación aplicados:
 ##   Unidad I  — Transformaciones 2D:
@@ -43,6 +44,8 @@ const ProjectileScene: PackedScene = preload("res://scenes/projectiles/projectil
 @onready var _camera: Camera2D        = $Camera2D
 @onready var _player: Player          = $Player
 @onready var _projectile_root: Node2D = $ProjectileRoot
+@onready var _obstacle_root: Node2D   = $ObstacleRoot
+@onready var _room_gen: RoomGen       = $RoomGen
 
 # ── Estado de disparo ─────────────────────────────────────────────────────────
 ## Contador de beats para alternar modo de proyectil y curvatura
@@ -53,6 +56,12 @@ var _curve_side: int = 1
 
 # ─────────────────────────────────────────────────────────────────────────────
 func _ready() -> void:
+	# ── Generar obstáculos ─────────────────────────────────────────────────
+	# Se llama primero para que los obstáculos existan antes de posicionar
+	# la cámara o conectar señales.
+	var placed: int = _room_gen.generate(_obstacle_root)
+	print("RoomGen: %d obstáculos colocados." % placed)
+
 	# ── Configurar cámara ──────────────────────────────────────────────────
 	# Posición inicial alineada con el jugador
 	_camera.position = _player.position
