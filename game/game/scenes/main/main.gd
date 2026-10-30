@@ -38,6 +38,7 @@ const CAM_ZOOM_BEAT: float  = 1.04   # 4% más cerca en el pulso
 
 # ── Escenas externas (precarga) ───────────────────────────────────────────────
 const ProjectileScene: PackedScene = preload("res://scenes/projectiles/projectile.tscn")
+const ChaserEnemyScene: PackedScene = preload("res://scenes/enemies/chaser_enemy.tscn")
 
 # ── Nodos hijos ───────────────────────────────────────────────────────────────
 @onready var _beat_clock: BeatClock   = $BeatClock
@@ -46,6 +47,7 @@ const ProjectileScene: PackedScene = preload("res://scenes/projectiles/projectil
 @onready var _projectile_root: Node2D = $ProjectileRoot
 @onready var _obstacle_root: Node2D   = $ObstacleRoot
 @onready var _room_gen: RoomGen       = $RoomGen
+@onready var _enemy_root: Node2D      = $EnemyRoot
 
 # ── Estado de disparo ─────────────────────────────────────────────────────────
 ## Contador de beats para alternar modo de proyectil y curvatura
@@ -78,6 +80,9 @@ func _ready() -> void:
 
 	# ── Conectar señal del BeatClock ───────────────────────────────────────
 	_beat_clock.beat_occurred.connect(_on_beat_occurred)
+
+	# ── Instanciar enemigos de prueba (Micro-paso 2B) ───────────────────────
+	_spawn_test_enemies()
 
 
 # ─────────────────────────────────────────────────────────────────────────────
@@ -144,6 +149,22 @@ func _spawn_projectile() -> void:
 		proj.init_bezier(spawn_pos, shoot_dir, _curve_side)
 		# Alternar curvatura izquierda/derecha en cada disparo Bézier
 		_curve_side = -_curve_side
+
+
+## Instancia 3 enemigos de prueba ChaserEnemy en posiciones periféricas
+## de la arena para evaluar su vector de persecución y colisión contra los obstáculos.
+func _spawn_test_enemies() -> void:
+	var test_positions: Array[Vector2] = [
+		Vector2(-500.0, -350.0),
+		Vector2(500.0, -300.0),
+		Vector2(0.0, 420.0)
+	]
+
+	for pos in test_positions:
+		var enemy: ChaserEnemy = ChaserEnemyScene.instantiate()
+		enemy.position = pos
+		enemy.target = _player
+		_enemy_root.add_child(enemy)
 
 
 # ─────────────────────────────────────────────────────────────────────────────

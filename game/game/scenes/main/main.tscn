@@ -44,5 +44,7 @@ polygon = PackedVector2Array(20, 0, -14, -12, -20, 0, -14, 12)
 
 [node name="ObstacleRoot" type="Node2D" parent="."]
 
+[node name="EnemyRoot" type="Node2D" parent="."]
+
 [node name="RoomGen" type="Node" parent="."]
 script = ExtResource("4_roomgen")

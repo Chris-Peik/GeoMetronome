@@ -64,7 +64,6 @@ const ARENA_HALF_H: float = 600.0
 # Color visual de los obstáculos
 # ─────────────────────────────────────────────────────────────────────────────
 const OBS_COLOR: Color = Color(0.45, 0.30, 0.65, 1.0)   # violeta oscuro
-const OBS_BORDER_COLOR: Color = Color(0.70, 0.50, 0.90, 1.0)  # borde más claro
 
 
 # ─────────────────────────────────────────────────────────────────────────────
