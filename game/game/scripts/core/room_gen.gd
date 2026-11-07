@@ -166,6 +166,9 @@ func _create_obstacle(parent: Node2D, center: Vector2, hw: float, hh: float) -> 
 	var body := StaticBody2D.new()
 	body.position = center
 	body.name = "Obstacle"
+	# Capa 1 (world / obstáculos), sin máscara (objeto estático que no evalúa colisiones activas)
+	body.collision_layer = 1
+	body.collision_mask = 0
 
 	# ── Forma de colisión ─────────────────────────────────────────────────────
 	# RectangleShape2D usa semiancho/semialtura (igual que Godot internamente).

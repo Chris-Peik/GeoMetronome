@@ -1,18 +1,23 @@
-; Escena del Proyectil — corregida sin UIDs inventados en ext_resource.
-; Godot asignará UIDs reales al abrir el proyecto.
+; Escena del Proyectil (Area2D) con detección de colisión y capas configuradas.
 ;
-; Nodo raíz: Node2D (projectile.gd)
+; Nodo raíz: Area2D (projectile.gd)
+;   ├─ CollisionShape2D (CircleShape2D) — colisión contra enemigos y mundo
 ;   └─ Visual (Polygon2D) — dardo amarillo orientado en eje +X local
-;
-; En modo lineal:  rotation fijo en init_linear().
-; En modo Bézier:  rotation = B'(t).angle() actualizado cada frame.
 
 [gd_scene format=3 uid="uid://projectile_scene_etapa1"]
 
 [ext_resource type="Script" path="res://scripts/entities/projectile.gd" id="1_proj"]
 
-[node name="Projectile" type="Node2D"]
+[sub_resource type="CircleShape2D" id="CircleShape2D_proj"]
+radius = 6.0
+
+[node name="Projectile" type="Area2D"]
+collision_layer = 8
+collision_mask = 5
 script = ExtResource("1_proj")
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="."]
+shape = SubResource("CircleShape2D_proj")
 
 [node name="Visual" type="Polygon2D" parent="."]
 color = Color(1.0, 0.85, 0.1, 1.0)
