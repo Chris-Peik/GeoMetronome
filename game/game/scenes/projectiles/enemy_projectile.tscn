@@ -1,0 +1,24 @@
+; Escena del Proyectil Enemigo (Area2D).
+;
+; Nodo raíz: Area2D [enemy_projectile.gd]
+;   ├─ CollisionShape2D (CircleShape2D) — colisión contra mundo y jugador
+;   └─ Visual (Polygon2D) — chispa octogonal naranja brillante orientada en eje +X
+
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scripts/entities/enemy_projectile.gd" id="1_eproj"]
+
+[sub_resource type="CircleShape2D" id="CircleShape2D_eproj"]
+radius = 6.0
+
+[node name="EnemyProjectile" type="Area2D"]
+collision_layer = 16
+collision_mask = 3
+script = ExtResource("1_eproj")
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="."]
+shape = SubResource("CircleShape2D_eproj")
+
+[node name="Visual" type="Polygon2D" parent="."]
+color = Color(1.0, 0.35, 0.12, 1.0)
+polygon = PackedVector2Array(9, 0, 3, -4, 0, -6, -3, -4, -6, 0, -3, 4, 0, 6, 3, 4)

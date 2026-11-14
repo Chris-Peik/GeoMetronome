@@ -39,6 +39,15 @@ const CAM_ZOOM_BEAT: float  = 1.04   # 4% más cerca en el pulso
 # ── Escenas externas (precarga) ───────────────────────────────────────────────
 const ProjectileScene: PackedScene = preload("res://scenes/projectiles/projectile.tscn")
 const ChaserEnemyScene: PackedScene = preload("res://scenes/enemies/chaser_enemy.tscn")
+const ShooterEnemyScene: PackedScene = preload("res://scenes/enemies/shooter_enemy.tscn")
+
+# ── Parámetros de generación de enemigos ──────────────────────────────────────
+## Límite de enemigos activos simultáneos en la arena
+@export var max_active_enemies: int = 12
+## Intervalo en beats del BeatClock para generar un nuevo enemigo
+@export var enemy_spawn_beat_interval: int = 4
+## Distancia mínima del jugador para posicionar un nuevo enemigo (evita spawns sorpresa)
+@export var min_spawn_distance_from_player: float = 400.0
 
 # ── Nodos hijos ───────────────────────────────────────────────────────────────
 @onready var _beat_clock: BeatClock   = $BeatClock
@@ -121,8 +130,15 @@ func _on_beat_occurred(beat_index: int) -> void:
 		0.18
 	)
 
-	# ── Disparo rítmico ────────────────────────────────────────────────────
+	# ── Disparo rítmico del jugador ────────────────────────────────────────
 	_spawn_projectile()
+
+	# ── Sincronización rítmica de enemigos tiradores ───────────────────────
+	get_tree().call_group("rhythmic_shooters", "on_beat", beat_index)
+
+	# ── Generación periódica de enemigos fuera de la zona del jugador ─────
+	if beat_index % enemy_spawn_beat_interval == 0:
+		_spawn_periodic_enemy()
 
 
 ## Instancia y configura un proyectil según el beat actual.
@@ -151,20 +167,76 @@ func _spawn_projectile() -> void:
 		_curve_side = -_curve_side
 
 
-## Instancia 3 enemigos de prueba ChaserEnemy en posiciones periféricas
-## de la arena para evaluar su vector de persecución y colisión contra los obstáculos.
+## Instancia enemigos de prueba iniciales (Chaser y Shooter) en la periferia
+## de la arena para validar persecución, disparo y colisión contra obstáculos.
 func _spawn_test_enemies() -> void:
-	var test_positions: Array[Vector2] = [
-		Vector2(-500.0, -350.0),
-		Vector2(500.0, -300.0),
-		Vector2(0.0, 420.0)
-	]
+	# Chaser 1
+	var chaser1: ChaserEnemy = ChaserEnemyScene.instantiate()
+	chaser1.position = Vector2(-500.0, -350.0)
+	chaser1.target = _player
+	_enemy_root.add_child(chaser1)
 
-	for pos in test_positions:
-		var enemy: ChaserEnemy = ChaserEnemyScene.instantiate()
-		enemy.position = pos
-		enemy.target = _player
-		_enemy_root.add_child(enemy)
+	# Shooter 1 (tirador rítmico)
+	var shooter: ShooterEnemy = ShooterEnemyScene.instantiate()
+	shooter.position = Vector2(500.0, -300.0)
+	shooter.target = _player
+	shooter.projectile_container = _projectile_root
+	_enemy_root.add_child(shooter)
+
+	# Chaser 2
+	var chaser2: ChaserEnemy = ChaserEnemyScene.instantiate()
+	chaser2.position = Vector2(0.0, 420.0)
+	chaser2.target = _player
+	_enemy_root.add_child(chaser2)
+
+
+## Genera periódicamente un enemigo (Chaser o Shooter alternado) en una posición
+## válida y lejana del jugador calculada por muestreo por rechazo.
+func _spawn_periodic_enemy() -> void:
+	if _enemy_root.get_child_count() >= max_active_enemies:
+		return
+
+	var spawn_pos: Vector2 = _get_valid_spawn_position()
+
+	# Alternar tipo de enemigo según el ciclo de aparición
+	var is_shooter: bool = (_beat_count / enemy_spawn_beat_interval) % 2 == 1
+	if is_shooter:
+		var shooter: ShooterEnemy = ShooterEnemyScene.instantiate()
+		shooter.position = spawn_pos
+		shooter.target = _player
+		shooter.projectile_container = _projectile_root
+		_enemy_root.add_child(shooter)
+		print("Spawn rítmico: Tirador enemigo en ", spawn_pos)
+	else:
+		var chaser: ChaserEnemy = ChaserEnemyScene.instantiate()
+		chaser.position = spawn_pos
+		chaser.target = _player
+		_enemy_root.add_child(chaser)
+		print("Spawn rítmico: Persecutor enemigo en ", spawn_pos)
+
+
+## Algoritmo de muestreo por rechazo (Rejection Sampling en espacio afín 2D):
+## Genera posiciones candidatas dentro de la arena y rechaza aquellas cuya distancia
+## euclídea al jugador sea menor a min_spawn_distance_from_player.
+func _get_valid_spawn_position() -> Vector2:
+	var player_pos: Vector2 = _player.global_position
+	var margin: float = 70.0
+	var min_dist_sq: float = min_spawn_distance_from_player * min_spawn_distance_from_player
+
+	for _attempt in range(25):
+		var rx: float = randf_range(-ARENA_HALF_W + margin, ARENA_HALF_W - margin)
+		var ry: float = randf_range(-ARENA_HALF_H + margin, ARENA_HALF_H - margin)
+		var candidate := Vector2(rx, ry)
+
+		# Comparación eficiente por distancia al cuadrado (evita sqrt)
+		if candidate.distance_squared_to(player_pos) >= min_dist_sq:
+			return candidate
+
+	# Fallback geométrico en caso de agotar intentos: proyectar a distancia segura en dirección opuesta
+	var fallback_dir: Vector2 = (player_pos - Vector2.ZERO).normalized()
+	if fallback_dir.is_zero_approx():
+		fallback_dir = Vector2.UP
+	return -fallback_dir * min_spawn_distance_from_player
 
 
 # ─────────────────────────────────────────────────────────────────────────────
