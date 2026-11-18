@@ -17,10 +17,18 @@
 [ext_resource type="Script" uid="uid://b76ja8bml7qed" path="res://scripts/core/beat_clock.gd" id="2_beat"]
 [ext_resource type="Script" uid="uid://player_gd_etapa1" path="res://scripts/entities/player.gd" id="3_player"]
 [ext_resource type="Script" uid="uid://room_gen_etapa2a" path="res://scripts/core/room_gen.gd" id="4_roomgen"]
+[ext_resource type="Shader" path="res://assets/shaders/pulse_aura.gdshader" id="5_shader"]
 
 [sub_resource type="CapsuleShape2D" id="CapsuleShape2D_1"]
 radius = 14.0
 height = 28.0
+
+[sub_resource type="ShaderMaterial" id="ShaderMaterial_aura"]
+shader = ExtResource("5_shader")
+shader_parameter/pulse_color = Color(0.2, 0.85, 1, 1)
+shader_parameter/pulse_intensity = 0.0
+shader_parameter/aura_alpha = 0.75
+shader_parameter/rim_exponent = 1.8
 
 [node name="Main" type="Node2D"]
 script = ExtResource("1_main")
@@ -34,6 +42,11 @@ script = ExtResource("2_beat")
 collision_layer = 2
 collision_mask = 5
 script = ExtResource("3_player")
+
+[node name="Aura" type="Polygon2D" parent="Player"]
+material = SubResource("ShaderMaterial_aura")
+polygon = PackedVector2Array(30, 0, 21, 21, 0, 30, -21, 21, -30, 0, -21, -21, 0, -30, 21, -21)
+uv = PackedVector2Array(1, 0.5, 0.85, 0.85, 0.5, 1, 0.15, 0.85, 0, 0.5, 0.15, 0.15, 0.5, 0, 0.85, 0.15)
 
 [node name="CollisionShape2D" type="CollisionShape2D" parent="Player"]
 shape = SubResource("CapsuleShape2D_1")

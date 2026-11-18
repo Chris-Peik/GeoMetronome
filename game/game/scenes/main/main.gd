@@ -87,8 +87,9 @@ func _ready() -> void:
 	# Zoom base
 	_camera.zoom = Vector2(CAM_ZOOM_BASE, CAM_ZOOM_BASE)
 
-	# ── Conectar señal del BeatClock ───────────────────────────────────────
+	# ── Conectar señales del BeatClock ─────────────────────────────────────
 	_beat_clock.beat_occurred.connect(_on_beat_occurred)
+	_beat_clock.half_beat_occurred.connect(_on_half_beat_occurred)
 
 	# ── Instanciar enemigos de prueba (Micro-paso 2B) ───────────────────────
 	_spawn_test_enemies()
@@ -130,6 +131,9 @@ func _on_beat_occurred(beat_index: int) -> void:
 		0.18
 	)
 
+	# ── Modulación reactiva del ShaderMaterial del aura (beat principal) ──
+	_player.pulse_aura(1.3, 0.24)
+
 	# ── Disparo rítmico del jugador ────────────────────────────────────────
 	_spawn_projectile()
 
@@ -139,6 +143,14 @@ func _on_beat_occurred(beat_index: int) -> void:
 	# ── Generación periódica de enemigos fuera de la zona del jugador ─────
 	if beat_index % enemy_spawn_beat_interval == 0:
 		_spawn_periodic_enemy()
+
+
+## Callback del BeatClock en cada medio pulso (half beat).
+## Modula el aura con un pulso secundario sincopado en contratiempo con decaimiento rápido.
+func _on_half_beat_occurred(step_index: int) -> void:
+	# Los índices impares corresponden a los medios tiempos intercalados
+	if step_index % 2 != 0:
+		_player.pulse_aura(0.5, 0.12)
 
 
 ## Instancia y configura un proyectil según el beat actual.

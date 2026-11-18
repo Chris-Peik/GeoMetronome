@@ -35,6 +35,10 @@ signal health_changed(new_health: int, max_health: int)
 ## Emitida al agotarse la salud del jugador
 signal player_died
 
+# ── Shader de Aura Reactiva ───────────────────────────────────────────────────
+var _aura_material: ShaderMaterial = null
+var _aura_tween: Tween = null
+
 
 func _ready() -> void:
 	add_to_group("player")
@@ -43,6 +47,13 @@ func _ready() -> void:
 	# Máscara: Capa 1 (Obstáculos/Mundo = 1) + Capa 3 (Enemigos = 4) → valor 5
 	collision_mask = 1 | 4
 	current_health = max_health
+
+	# Configurar instancia única del ShaderMaterial del aura si existe el nodo
+	if has_node("Aura"):
+		var aura_node := get_node("Aura") as Polygon2D
+		if aura_node and aura_node.material is ShaderMaterial:
+			_aura_material = aura_node.material.duplicate() as ShaderMaterial
+			aura_node.material = _aura_material
 
 
 func _physics_process(delta: float) -> void:
@@ -126,3 +137,26 @@ func shoot() -> void:
 		dir = Vector2.UP
 
 	emit_signal("fired", global_position, dir)
+
+
+## Modula la intensidad del ShaderMaterial del aura reactiva con decaimiento suave (Tween).
+##
+## Concepto de Graficación (Unidades II y III):
+##   - CPU a GPU: actualiza el uniform 'pulse_intensity' mediante set_shader_parameter().
+##   - Decaimiento exponencial/cuadrático: interpolación temporal no lineal (Tween.TRANS_QUAD)
+##     sincronizada con los pulsos musicales del BeatClock.
+func pulse_aura(intensity: float = 1.0, duration: float = 0.22) -> void:
+	if _aura_material == null:
+		return
+
+	if _aura_tween and _aura_tween.is_valid():
+		_aura_tween.kill()
+
+	_aura_material.set_shader_parameter("pulse_intensity", intensity)
+	_aura_tween = create_tween()
+	_aura_tween.tween_method(
+		func(val: float): _aura_material.set_shader_parameter("pulse_intensity", val),
+		intensity,
+		0.0,
+		duration
+	).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
