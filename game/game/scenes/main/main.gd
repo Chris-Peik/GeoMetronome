@@ -38,6 +38,9 @@ const CAM_LERP_SPEED: float = 6.0
 const CAM_ZOOM_BASE: float  = 1.0
 const CAM_ZOOM_BEAT: float  = 1.04   # 4% más cerca en el pulso
 
+const WAVE_NAMES = ["Calentamiento", "Presión", "Clímax"]
+const WAVE_THRESHOLDS = [0.0, 0.33, 0.66]
+
 # ── Escenas externas (precarga) ───────────────────────────────────────────────
 const ProjectileScene: PackedScene = preload("res://scenes/projectiles/projectile.tscn")
 const ChaserEnemyScene: PackedScene = preload("res://scenes/enemies/chaser_enemy.tscn")
@@ -50,6 +53,7 @@ const ShooterEnemyScene: PackedScene = preload("res://scenes/enemies/shooter_ene
 @export var enemy_spawn_beat_interval: int = 4
 ## Distancia mínima del jugador para posicionar un nuevo enemigo (evita spawns sorpresa)
 @export var min_spawn_distance_from_player: float = 400.0
+@export_range(30.0, 180.0, 1.0) var survival_duration: float = 75.0
 
 # ── Nodos hijos ───────────────────────────────────────────────────────────────
 @onready var _beat_clock: BeatClock   = $BeatClock
@@ -60,12 +64,15 @@ const ShooterEnemyScene: PackedScene = preload("res://scenes/enemies/shooter_ene
 @onready var _room_gen: RoomGen       = $RoomGen
 @onready var _enemy_root: Node2D      = $EnemyRoot
 @onready var _audio_manager: AudioManager = $AudioManager
+@onready var _hud: HUD = $HUD
 
 # ── Estado de disparo ─────────────────────────────────────────────────────────
 ## Contador de beats para alternar modo de proyectil y curvatura
 var _beat_count: int = 0
 ## Curvatura alternante: +1 derecha / -1 izquierda
 var _curve_side: int = 1
+var _survival_elapsed: float = 0.0
+var _current_wave_index: int = -1
 
 
 # ─────────────────────────────────────────────────────────────────────────────
@@ -94,6 +101,12 @@ func _ready() -> void:
 	_beat_clock.beat_occurred.connect(_on_beat_occurred)
 	_beat_clock.half_beat_occurred.connect(_on_half_beat_occurred)
 
+	_player.health_changed.connect(_on_player_health_changed)
+	_hud.set_time(0.0, survival_duration)
+	_hud.set_health(_player.current_health, _player.max_health)
+	_hud.set_bpm(_beat_clock.bpm, 0)
+	_update_wave()
+
 	# ── Instanciar enemigos de prueba (Micro-paso 2B) ───────────────────────
 	_spawn_test_enemies()
 
@@ -101,6 +114,7 @@ func _ready() -> void:
 # ─────────────────────────────────────────────────────────────────────────────
 func _process(delta: float) -> void:
 	_update_camera(delta)
+	_update_survival_timer(delta)
 
 
 ## Seguimiento suave de la cámara hacia el jugador usando lerp.
@@ -115,6 +129,39 @@ func _update_camera(delta: float) -> void:
 	_camera.position = _camera.position.lerp(target_pos, CAM_LERP_SPEED * delta)
 
 
+func _update_survival_timer(delta: float) -> void:
+	if _survival_elapsed >= survival_duration:
+		return
+
+	_survival_elapsed = minf(_survival_elapsed + delta, survival_duration)
+	_update_wave()
+	_hud.set_time(_survival_elapsed, survival_duration)
+
+
+func _update_wave() -> void:
+	var progress: float = _survival_elapsed / maxf(survival_duration, 0.001)
+	var next_index: int = 0
+	for index in range(WAVE_THRESHOLDS.size()):
+		if progress >= float(WAVE_THRESHOLDS[index]):
+			next_index = index
+
+	if next_index == _current_wave_index:
+		return
+
+	_current_wave_index = next_index
+	var status: String = str(WAVE_NAMES[_current_wave_index])
+	_hud.set_wave(_current_wave_index, WAVE_NAMES.size(), status)
+	print("Oleada %d/%d: %s" % [_current_wave_index + 1, WAVE_NAMES.size(), status])
+
+
+func _get_spawn_interval_beats() -> int:
+	return maxi(1, enemy_spawn_beat_interval - _current_wave_index)
+
+
+func _on_player_health_changed(new_health: int, max_health: int) -> void:
+	_hud.set_health(new_health, max_health)
+
+
 # ─────────────────────────────────────────────────────────────────────────────
 ## Callback del BeatClock: se llama en cada pulso BPM.
 ##
@@ -124,6 +171,7 @@ func _update_camera(delta: float) -> void:
 ##   2. Disparo: beat par → proyectil lineal, beat impar → proyectil Bézier.
 func _on_beat_occurred(beat_index: int) -> void:
 	_beat_count = beat_index
+	_hud.set_bpm(_beat_clock.bpm, beat_index)
 
 	# ── Pulso de zoom en la cámara ─────────────────────────────────────────
 	_camera.zoom = Vector2(CAM_ZOOM_BEAT, CAM_ZOOM_BEAT)
@@ -144,7 +192,7 @@ func _on_beat_occurred(beat_index: int) -> void:
 	get_tree().call_group("rhythmic_shooters", "on_beat", beat_index)
 
 	# ── Generación periódica de enemigos fuera de la zona del jugador ─────
-	if beat_index % enemy_spawn_beat_interval == 0:
+	if beat_index > 0 and beat_index % _get_spawn_interval_beats() == 0:
 		_spawn_periodic_enemy()
 
 
@@ -216,8 +264,9 @@ func _spawn_periodic_enemy() -> void:
 
 	var spawn_pos: Vector2 = _get_valid_spawn_position()
 
-	# Alternar tipo de enemigo según el ciclo de aparición
-	var is_shooter: bool = (_beat_count / enemy_spawn_beat_interval) % 2 == 1
+	var spawn_cycle: int = _beat_count / _get_spawn_interval_beats()
+	var shooter_every_spawns: int = maxi(2, WAVE_NAMES.size() + 1 - _current_wave_index)
+	var is_shooter: bool = spawn_cycle > 0 and spawn_cycle % shooter_every_spawns == 0
 	if is_shooter:
 		var shooter: ShooterEnemy = ShooterEnemyScene.instantiate()
 		shooter.position = spawn_pos

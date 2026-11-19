@@ -4,6 +4,7 @@
 ; Nodo raíz: CharacterBody2D (player.gd)
 ;   ├─ CollisionShape2D  — cápsula de radio 14 px
 ;   └─ BodyPolygon (Polygon2D) — triángulo azul orientado en eje +X
+; El Aura usa z absoluto 0 para quedar detrás del cuerpo y de los obstáculos.
 
 [gd_scene format=3 uid="uid://player_scene_etapa1"]
 
@@ -36,6 +37,8 @@ collision_mask = 5
 script = ExtResource("1_player")
 
 [node name="Aura" type="Polygon2D" parent="."]
+z_as_relative = false
+z_index = 0
 texture = SubResource("GradientTexture2D_aura_uv")
 material = SubResource("ShaderMaterial_aura")
 polygon = PackedVector2Array(40, 0, 28, 28, 0, 40, -28, 28, -40, 0, -28, -28, 0, -40, 28, -28)

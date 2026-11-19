@@ -16,6 +16,8 @@
 ;   └─ ParticleManager (Node2D) [particle_manager.gd]
 ;      ├─ BurstPool (Node2D) — 6 instancias de particle_burst.tscn (pool reutilizable)
 ;      └─ Pulse (particle_pulse.tscn) — anillo one_shot por beat
+;
+; Orden z: 0 = aura/arena/obstáculos, 1 = partículas, 2 = jugador, 3 = proyectiles/enemigos.
 
 [gd_scene format=3 uid="uid://bnjnjpx8tcke5"]
 
@@ -29,6 +31,7 @@
 [ext_resource type="Script" path="res://scripts/fx/particle_manager.gd" id="8_fx_manager"]
 [ext_resource type="PackedScene" path="res://scenes/fx/particle_burst.tscn" id="9_burst"]
 [ext_resource type="PackedScene" path="res://scenes/fx/particle_pulse.tscn" id="10_pulse"]
+[ext_resource type="PackedScene" path="res://scenes/ui/hud.tscn" id="11_hud"]
 
 [sub_resource type="CapsuleShape2D" id="CapsuleShape2D_1"]
 radius = 14.0
@@ -62,8 +65,11 @@ script = ExtResource("2_beat")
 collision_layer = 2
 collision_mask = 5
 script = ExtResource("3_player")
+z_index = 2
 
 [node name="Aura" type="Polygon2D" parent="Player"]
+z_as_relative = false
+z_index = 0
 texture = SubResource("GradientTexture2D_aura_uv")
 material = SubResource("ShaderMaterial_aura")
 polygon = PackedVector2Array(40, 0, 28, 28, 0, 40, -28, 28, -40, 0, -28, -28, 0, -40, 28, -28)
@@ -77,10 +83,13 @@ color = Color(0.3, 0.85, 1.0, 1.0)
 polygon = PackedVector2Array(20, 0, -14, -12, -20, 0, -14, 12)
 
 [node name="ProjectileRoot" type="Node2D" parent="."]
+z_index = 3
 
 [node name="ObstacleRoot" type="Node2D" parent="."]
+z_index = 0
 
 [node name="EnemyRoot" type="Node2D" parent="."]
+z_index = 3
 
 [node name="RoomGen" type="Node" parent="."]
 script = ExtResource("4_roomgen")
@@ -104,6 +113,7 @@ max_polyphony = 2
 
 [node name="ParticleManager" type="Node2D" parent="."]
 script = ExtResource("8_fx_manager")
+z_index = 1
 beat_clock_path = NodePath("../BeatClock")
 player_path = NodePath("../Player")
 
@@ -122,3 +132,5 @@ player_path = NodePath("../Player")
 [node name="Burst5" parent="ParticleManager/BurstPool" instance=ExtResource("9_burst")]
 
 [node name="Pulse" parent="ParticleManager" instance=ExtResource("10_pulse")]
+
+[node name="HUD" parent="." instance=ExtResource("11_hud")]
