@@ -122,6 +122,7 @@ func take_damage(amount: int) -> void:
 
 	# call_group sobre un grupo vacío no hace nada: la escena standalone sigue funcionando.
 	get_tree().call_group("audio_manager", "queue_hurt")
+	get_tree().call_group("fx_manager", "spawn_hurt", global_position)
 
 	print("Jugador recibió %d de daño | Vida restante: %d/%d" % [amount, current_health, max_health])
 	emit_signal("health_changed", current_health, max_health)

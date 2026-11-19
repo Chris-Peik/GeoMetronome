@@ -60,4 +60,5 @@ func _on_body_entered(body: Node2D) -> void:
 		queue_free()
 	elif body is StaticBody2D:
 		# Disipación al colisionar con obstáculos
+		get_tree().call_group("fx_manager", "spawn_impact", global_position)
 		queue_free()

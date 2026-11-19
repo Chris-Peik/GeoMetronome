@@ -10,9 +10,12 @@
 ;   ├─ ProjectileRoot (Node2D)   — contenedor de proyectiles instanciados
 ;   ├─ ObstacleRoot (Node2D)     — contenedor de StaticBody2D generados por RoomGen
 ;   ├─ RoomGen (Node) [room_gen.gd]
-;   └─ AudioManager (Node) [audio_manager.gd]
-;      ├─ MusicPlayer (AudioStreamPlayer) — pista base edit.wav
-;      └─ ShotPlayer / ImpactPlayer / HurtPlayer (AudioStreamPlayer) — FX agrupados
+;   ├─ AudioManager (Node) [audio_manager.gd]
+;   │  ├─ MusicPlayer (AudioStreamPlayer) — pista base edit.wav
+;   │  └─ ShotPlayer / ImpactPlayer / HurtPlayer (AudioStreamPlayer) — FX agrupados
+;   └─ ParticleManager (Node2D) [particle_manager.gd]
+;      ├─ BurstPool (Node2D) — 6 instancias de particle_burst.tscn (pool reutilizable)
+;      └─ Pulse (particle_pulse.tscn) — anillo one_shot por beat
 
 [gd_scene format=3 uid="uid://bnjnjpx8tcke5"]
 
@@ -23,6 +26,9 @@
 [ext_resource type="Shader" path="res://assets/shaders/pulse_aura.gdshader" id="5_shader"]
 [ext_resource type="Script" uid="uid://dy2xkgu8d6yj0" path="res://scripts/core/audio_manager.gd" id="6_audio_manager"]
 [ext_resource type="AudioStream" uid="uid://btg2u45p3devp" path="res://assets/audio/edit.wav" id="7_music"]
+[ext_resource type="Script" path="res://scripts/fx/particle_manager.gd" id="8_fx_manager"]
+[ext_resource type="PackedScene" path="res://scenes/fx/particle_burst.tscn" id="9_burst"]
+[ext_resource type="PackedScene" path="res://scenes/fx/particle_pulse.tscn" id="10_pulse"]
 
 [sub_resource type="CapsuleShape2D" id="CapsuleShape2D_1"]
 radius = 14.0
@@ -95,3 +101,24 @@ max_polyphony = 2
 
 [node name="HurtPlayer" type="AudioStreamPlayer" parent="AudioManager"]
 max_polyphony = 2
+
+[node name="ParticleManager" type="Node2D" parent="."]
+script = ExtResource("8_fx_manager")
+beat_clock_path = NodePath("../BeatClock")
+player_path = NodePath("../Player")
+
+[node name="BurstPool" type="Node2D" parent="ParticleManager"]
+
+[node name="Burst0" parent="ParticleManager/BurstPool" instance=ExtResource("9_burst")]
+
+[node name="Burst1" parent="ParticleManager/BurstPool" instance=ExtResource("9_burst")]
+
+[node name="Burst2" parent="ParticleManager/BurstPool" instance=ExtResource("9_burst")]
+
+[node name="Burst3" parent="ParticleManager/BurstPool" instance=ExtResource("9_burst")]
+
+[node name="Burst4" parent="ParticleManager/BurstPool" instance=ExtResource("9_burst")]
+
+[node name="Burst5" parent="ParticleManager/BurstPool" instance=ExtResource("9_burst")]
+
+[node name="Pulse" parent="ParticleManager" instance=ExtResource("10_pulse")]

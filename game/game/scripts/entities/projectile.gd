@@ -126,6 +126,7 @@ func _process_bezier() -> void:
 func _on_body_entered(body: Node2D) -> void:
 	# Se notifica antes de queue_free(): el gestor vive en Main, no en este proyectil.
 	get_tree().call_group("audio_manager", "queue_impact")
+	get_tree().call_group("fx_manager", "spawn_impact", global_position)
 
 	if body.is_in_group("enemies") or body.has_method("take_damage"):
 		body.take_damage(damage)

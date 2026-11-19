@@ -6,6 +6,7 @@
 ##   4. Conexión de BeatClock.beat_occurred para disparar proyectiles.
 ##   5. (Micro-paso 2A) Generación procedural de obstáculos estáticos via RoomGen.
 ##   6. (Micro-paso 3B) Audio base y efectos cuantizados vía AudioManager.
+##   7. (Micro-paso 3C) Partículas one_shot y pulso rítmico vía ParticleManager.
 ##
 ## Conceptos de graficación aplicados:
 ##   Unidad I  — Transformaciones 2D:
