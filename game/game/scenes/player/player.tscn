@@ -17,6 +17,15 @@ shader_parameter/pulse_intensity = 0.0
 shader_parameter/aura_alpha = 0.75
 shader_parameter/rim_exponent = 1.8
 
+[sub_resource type="Gradient" id="Gradient_aura_uv"]
+offsets = PackedFloat32Array(0, 1)
+colors = PackedColorArray(1, 1, 1, 1, 1, 1, 1, 1)
+
+[sub_resource type="GradientTexture2D" id="GradientTexture2D_aura_uv"]
+gradient = SubResource("Gradient_aura_uv")
+width = 1
+height = 1
+
 [sub_resource type="CapsuleShape2D" id="CapsuleShape2D_1"]
 radius = 14.0
 height = 28.0
@@ -27,9 +36,10 @@ collision_mask = 5
 script = ExtResource("1_player")
 
 [node name="Aura" type="Polygon2D" parent="."]
+texture = SubResource("GradientTexture2D_aura_uv")
 material = SubResource("ShaderMaterial_aura")
-polygon = PackedVector2Array(30, 0, 21, 21, 0, 30, -21, 21, -30, 0, -21, -21, 0, -30, 21, -21)
-uv = PackedVector2Array(1, 0.5, 0.85, 0.85, 0.5, 1, 0.15, 0.85, 0, 0.5, 0.15, 0.15, 0.5, 0, 0.85, 0.15)
+polygon = PackedVector2Array(40, 0, 28, 28, 0, 40, -28, 28, -40, 0, -28, -28, 0, -40, 28, -28)
+uv = PackedVector2Array(1, 0.5, 0.853553, 0.853553, 0.5, 1, 0.146447, 0.853553, 0, 0.5, 0.146447, 0.146447, 0.5, 0, 0.853553, 0.146447)
 
 [node name="CollisionShape2D" type="CollisionShape2D" parent="."]
 shape = SubResource("CapsuleShape2D_1")

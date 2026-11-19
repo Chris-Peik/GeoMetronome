@@ -120,6 +120,9 @@ func take_damage(amount: int) -> void:
 	is_invulnerable = true
 	_invulnerability_timer = invulnerability_duration
 
+	# call_group sobre un grupo vacío no hace nada: la escena standalone sigue funcionando.
+	get_tree().call_group("audio_manager", "queue_hurt")
+
 	print("Jugador recibió %d de daño | Vida restante: %d/%d" % [amount, current_health, max_health])
 	emit_signal("health_changed", current_health, max_health)
 

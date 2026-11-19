@@ -5,6 +5,7 @@
 ##   3. Camera2D con seguimiento suave (lerp) y pulso de zoom al ritmo BPM.
 ##   4. Conexión de BeatClock.beat_occurred para disparar proyectiles.
 ##   5. (Micro-paso 2A) Generación procedural de obstáculos estáticos via RoomGen.
+##   6. (Micro-paso 3B) Audio base y efectos cuantizados vía AudioManager.
 ##
 ## Conceptos de graficación aplicados:
 ##   Unidad I  — Transformaciones 2D:
@@ -57,6 +58,7 @@ const ShooterEnemyScene: PackedScene = preload("res://scenes/enemies/shooter_ene
 @onready var _obstacle_root: Node2D   = $ObstacleRoot
 @onready var _room_gen: RoomGen       = $RoomGen
 @onready var _enemy_root: Node2D      = $EnemyRoot
+@onready var _audio_manager: AudioManager = $AudioManager
 
 # ── Estado de disparo ─────────────────────────────────────────────────────────
 ## Contador de beats para alternar modo de proyectil y curvatura
@@ -177,6 +179,9 @@ func _spawn_projectile() -> void:
 		proj.init_bezier(spawn_pos, shoot_dir, _curve_side)
 		# Alternar curvatura izquierda/derecha en cada disparo Bézier
 		_curve_side = -_curve_side
+
+	# El disparo ya nace en un beat; el gestor lo cuantiza con el resto de FX.
+	_audio_manager.queue_shot()
 
 
 ## Instancia enemigos de prueba iniciales (Chaser y Shooter) en la periferia

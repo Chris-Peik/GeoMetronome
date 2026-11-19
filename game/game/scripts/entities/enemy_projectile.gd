@@ -52,6 +52,9 @@ func _process(delta: float) -> void:
 
 ## Detección de impacto contra el jugador u obstáculos estáticos del mundo.
 func _on_body_entered(body: Node2D) -> void:
+	# Impacto agrupado: muchos impactos en una ventana producen un solo sonido.
+	get_tree().call_group("audio_manager", "queue_impact")
+
 	if body.is_in_group("player") or body.has_method("take_damage"):
 		body.take_damage(damage)
 		queue_free()
