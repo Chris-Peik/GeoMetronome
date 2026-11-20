@@ -168,8 +168,8 @@ func take_damage(amount: int) -> void:
 	_flash_hit()
 
 	if current_health <= 0:
-		emit_signal("boss_died")
 		queue_free()
+		emit_signal("boss_died")
 
 
 func _flash_hit() -> void:

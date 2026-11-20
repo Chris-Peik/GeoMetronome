@@ -1,6 +1,8 @@
 class_name HUD
 extends CanvasLayer
 
+signal restart_requested
+
 @onready var _time_label: Label = %TimeLabel
 @onready var _wave_label: Label = %WaveLabel
 @onready var _health_label: Label = %HealthLabel
@@ -9,8 +11,17 @@ extends CanvasLayer
 @onready var _beat_indicator: ColorRect = %BeatIndicator
 @onready var _boss_label: Label = %BossLabel
 @onready var _boss_bar: ProgressBar = %BossBar
+@onready var _game_over_overlay: ColorRect = %GameOverOverlay
+@onready var _result_label: Label = %ResultLabel
+@onready var _result_detail_label: Label = %ResultDetailLabel
+@onready var _restart_button: Button = %RestartButton
 
 var _beat_tween: Tween = null
+var _is_game_over: bool = false
+
+
+func _ready() -> void:
+	_restart_button.pressed.connect(_request_restart)
 
 
 func set_time(elapsed_seconds: float, duration_seconds: float) -> void:
@@ -40,6 +51,14 @@ func set_boss_health(current_health: int, max_health: int) -> void:
 	_boss_label.text = "Jefe: %d / %d" % [safe_current, safe_max]
 
 
+func show_game_over(result: String, detail: String) -> void:
+	_is_game_over = true
+	_result_label.text = result
+	_result_detail_label.text = detail
+	_game_over_overlay.visible = true
+	_restart_button.grab_focus()
+
+
 func set_bpm(bpm: float, beat_index: int) -> void:
 	_bpm_label.text = "BPM: %d | Beat: %d" % [maxi(0, int(bpm)), maxi(0, beat_index)]
 	_flash_beat_indicator()
@@ -54,6 +73,23 @@ func set_wave(wave_index: int, total_waves: int, status: String) -> void:
 	_wave_label.text = "Oleada: %d/%d" % [shown_wave, safe_total]
 	if not status.is_empty():
 		_wave_label.text += " · " + status
+
+
+func _input(event: InputEvent) -> void:
+	if not _is_game_over:
+		return
+
+	if event is InputEventKey and event.pressed and not event.echo:
+		if event.keycode == KEY_R or event.keycode == KEY_ENTER or event.keycode == KEY_SPACE:
+			_request_restart()
+			get_viewport().set_input_as_handled()
+
+
+func _request_restart() -> void:
+	if not _is_game_over:
+		return
+	_is_game_over = false
+	restart_requested.emit()
 
 
 func _flash_beat_indicator() -> void:

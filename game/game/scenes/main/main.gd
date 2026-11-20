@@ -41,6 +41,8 @@ const CAM_ZOOM_BEAT: float  = 1.04   # 4% más cerca en el pulso
 const WAVE_NAMES = ["Calentamiento", "Presión", "Clímax"]
 const WAVE_THRESHOLDS = [0.0, 0.33, 0.66]
 
+enum GameState { PLAYING, VICTORY, DEFEAT }
+
 # ── Escenas externas (precarga) ───────────────────────────────────────────────
 const ProjectileScene: PackedScene = preload("res://scenes/projectiles/projectile.tscn")
 const ChaserEnemyScene: PackedScene = preload("res://scenes/enemies/chaser_enemy.tscn")
@@ -76,6 +78,7 @@ var _curve_side: int = 1
 var _survival_elapsed: float = 0.0
 var _current_wave_index: int = -1
 var _boss_spawned: bool = false
+var _game_state: int = GameState.PLAYING
 
 
 # ─────────────────────────────────────────────────────────────────────────────
@@ -105,6 +108,8 @@ func _ready() -> void:
 	_beat_clock.half_beat_occurred.connect(_on_half_beat_occurred)
 
 	_player.health_changed.connect(_on_player_health_changed)
+	_player.player_died.connect(_on_player_died)
+	_hud.restart_requested.connect(_restart_game)
 	_hud.set_time(0.0, survival_duration)
 	_hud.set_health(_player.current_health, _player.max_health)
 	_hud.set_bpm(_beat_clock.bpm, 0)
@@ -133,6 +138,9 @@ func _update_camera(delta: float) -> void:
 
 
 func _update_survival_timer(delta: float) -> void:
+	if _game_state != GameState.PLAYING:
+		return
+
 	if _survival_elapsed < survival_duration:
 		_survival_elapsed = minf(_survival_elapsed + delta, survival_duration)
 		_update_wave()
@@ -193,7 +201,54 @@ func _on_boss_health_changed(current_health: int, max_health: int) -> void:
 
 func _on_boss_died() -> void:
 	_hud.set_boss_visible(false)
-	print("Jefe final derrotado; las pantallas finales corresponden al Micro-paso 4C.")
+	_end_game(GameState.VICTORY)
+
+
+func _on_player_died() -> void:
+	_end_game(GameState.DEFEAT)
+
+
+func _end_game(result: int) -> void:
+	if _game_state != GameState.PLAYING:
+		return
+
+	_game_state = result
+	_stop_combat()
+
+	if result == GameState.VICTORY:
+		_hud.show_game_over("VICTORIA", "El jefe final ha sido derrotado.")
+	else:
+		_hud.show_game_over("DERROTA", "La vida del jugador llegó a cero.")
+
+	get_tree().paused = true
+	print("Fin de partida: ", result)
+
+
+func _stop_combat() -> void:
+	_beat_clock.set_process(false)
+	_beat_clock.set_physics_process(false)
+	_player.set_process(false)
+	_player.set_physics_process(false)
+
+	for enemy in _enemy_root.get_children():
+		enemy.set_process(false)
+		enemy.set_physics_process(false)
+		if not enemy.is_queued_for_deletion():
+			enemy.queue_free()
+
+	for projectile in _projectile_root.get_children():
+		projectile.set_process(false)
+		projectile.set_physics_process(false)
+		if not projectile.is_queued_for_deletion():
+			projectile.queue_free()
+
+
+func _restart_game() -> void:
+	if _game_state == GameState.PLAYING:
+		return
+
+	get_tree().paused = false
+	get_tree().reload_current_scene()
 
 
 # ─────────────────────────────────────────────────────────────────────────────
@@ -204,6 +259,9 @@ func _on_boss_died() -> void:
 ##      con un Tween para simular un "latido" visual.
 ##   2. Disparo: beat par → proyectil lineal, beat impar → proyectil Bézier.
 func _on_beat_occurred(beat_index: int) -> void:
+	if _game_state != GameState.PLAYING:
+		return
+
 	_beat_count = beat_index
 	_hud.set_bpm(_beat_clock.bpm, beat_index)
 
