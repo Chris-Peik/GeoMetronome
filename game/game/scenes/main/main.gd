@@ -45,6 +45,7 @@ const WAVE_THRESHOLDS = [0.0, 0.33, 0.66]
 const ProjectileScene: PackedScene = preload("res://scenes/projectiles/projectile.tscn")
 const ChaserEnemyScene: PackedScene = preload("res://scenes/enemies/chaser_enemy.tscn")
 const ShooterEnemyScene: PackedScene = preload("res://scenes/enemies/shooter_enemy.tscn")
+const BossEnemyScene: PackedScene = preload("res://scenes/enemies/boss_enemy.tscn")
 
 # ── Parámetros de generación de enemigos ──────────────────────────────────────
 ## Límite de enemigos activos simultáneos en la arena
@@ -54,6 +55,7 @@ const ShooterEnemyScene: PackedScene = preload("res://scenes/enemies/shooter_ene
 ## Distancia mínima del jugador para posicionar un nuevo enemigo (evita spawns sorpresa)
 @export var min_spawn_distance_from_player: float = 400.0
 @export_range(30.0, 180.0, 1.0) var survival_duration: float = 75.0
+@export_range(60.0, 220.0, 1.0) var boss_bpm: float = 168.0
 
 # ── Nodos hijos ───────────────────────────────────────────────────────────────
 @onready var _beat_clock: BeatClock   = $BeatClock
@@ -73,6 +75,7 @@ var _beat_count: int = 0
 var _curve_side: int = 1
 var _survival_elapsed: float = 0.0
 var _current_wave_index: int = -1
+var _boss_spawned: bool = false
 
 
 # ─────────────────────────────────────────────────────────────────────────────
@@ -130,12 +133,13 @@ func _update_camera(delta: float) -> void:
 
 
 func _update_survival_timer(delta: float) -> void:
-	if _survival_elapsed >= survival_duration:
-		return
+	if _survival_elapsed < survival_duration:
+		_survival_elapsed = minf(_survival_elapsed + delta, survival_duration)
+		_update_wave()
+		_hud.set_time(_survival_elapsed, survival_duration)
 
-	_survival_elapsed = minf(_survival_elapsed + delta, survival_duration)
-	_update_wave()
-	_hud.set_time(_survival_elapsed, survival_duration)
+	if _survival_elapsed >= survival_duration and not _boss_spawned:
+		_spawn_boss()
 
 
 func _update_wave() -> void:
@@ -160,6 +164,36 @@ func _get_spawn_interval_beats() -> int:
 
 func _on_player_health_changed(new_health: int, max_health: int) -> void:
 	_hud.set_health(new_health, max_health)
+
+
+func _spawn_boss() -> void:
+	if _boss_spawned:
+		return
+
+	_boss_spawned = true
+	var boss: BossEnemy = BossEnemyScene.instantiate()
+	boss.position = _get_valid_spawn_position()
+	boss.target = _player
+	boss.projectile_container = _projectile_root
+	boss.health_changed.connect(_on_boss_health_changed)
+	boss.boss_died.connect(_on_boss_died)
+	_enemy_root.add_child(boss)
+
+	_beat_clock.bpm = boss_bpm
+	_hud.set_wave(maxi(0, WAVE_NAMES.size() - 1), WAVE_NAMES.size(), "Jefe final")
+	_hud.set_boss_visible(true)
+	_hud.set_boss_health(boss.current_health, boss.max_health)
+	_hud.set_bpm(_beat_clock.bpm, _beat_count)
+	print("Jefe final apareció en ", boss.position, " | BPM ", _beat_clock.bpm)
+
+
+func _on_boss_health_changed(current_health: int, max_health: int) -> void:
+	_hud.set_boss_health(current_health, max_health)
+
+
+func _on_boss_died() -> void:
+	_hud.set_boss_visible(false)
+	print("Jefe final derrotado; las pantallas finales corresponden al Micro-paso 4C.")
 
 
 # ─────────────────────────────────────────────────────────────────────────────
@@ -192,7 +226,7 @@ func _on_beat_occurred(beat_index: int) -> void:
 	get_tree().call_group("rhythmic_shooters", "on_beat", beat_index)
 
 	# ── Generación periódica de enemigos fuera de la zona del jugador ─────
-	if beat_index > 0 and beat_index % _get_spawn_interval_beats() == 0:
+	if not _boss_spawned and beat_index > 0 and beat_index % _get_spawn_interval_beats() == 0:
 		_spawn_periodic_enemy()
 
 

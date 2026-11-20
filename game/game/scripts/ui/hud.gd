@@ -7,6 +7,8 @@ extends CanvasLayer
 @onready var _health_bar: ProgressBar = %HealthBar
 @onready var _bpm_label: Label = %BpmLabel
 @onready var _beat_indicator: ColorRect = %BeatIndicator
+@onready var _boss_label: Label = %BossLabel
+@onready var _boss_bar: ProgressBar = %BossBar
 
 var _beat_tween: Tween = null
 
@@ -23,6 +25,19 @@ func set_health(current_health: int, max_health: int) -> void:
 	_health_bar.max_value = float(safe_max)
 	_health_bar.value = float(safe_current)
 	_health_label.text = "Vida: %d / %d" % [safe_current, safe_max]
+
+
+func set_boss_visible(is_visible: bool) -> void:
+	_boss_label.visible = is_visible
+	_boss_bar.visible = is_visible
+
+
+func set_boss_health(current_health: int, max_health: int) -> void:
+	var safe_max: int = maxi(1, max_health)
+	var safe_current: int = clampi(current_health, 0, safe_max)
+	_boss_bar.max_value = float(safe_max)
+	_boss_bar.value = float(safe_current)
+	_boss_label.text = "Jefe: %d / %d" % [safe_current, safe_max]
 
 
 func set_bpm(bpm: float, beat_index: int) -> void:

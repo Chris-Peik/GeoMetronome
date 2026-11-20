@@ -19,10 +19,18 @@ extends Area2D
 
 ## Tiempo de vida total antes de eliminarse de la escena
 @export var lifetime: float = 3.5
+@export var bezier_duration: float = 1.4
 
 # ── Estado interno ────────────────────────────────────────────────────────────
 var _direction: Vector2 = Vector2.RIGHT
 var _time_elapsed: float = 0.0
+var _uses_bezier: bool = false
+var _curve_duration: float = 1.4
+var _curve_t: float = 0.0
+var _p0: Vector2 = Vector2.ZERO
+var _p1: Vector2 = Vector2.ZERO
+var _p2: Vector2 = Vector2.ZERO
+var _p3: Vector2 = Vector2.ZERO
 
 
 func _ready() -> void:
@@ -38,6 +46,23 @@ func init(spawn_pos: Vector2, shoot_dir: Vector2) -> void:
 	global_position = spawn_pos
 	_direction = shoot_dir.normalized()
 	rotation = _direction.angle()
+	_uses_bezier = false
+	_curve_t = 0.0
+
+
+func init_bezier(spawn_pos: Vector2, control_1: Vector2, control_2: Vector2, end_pos: Vector2) -> void:
+	global_position = spawn_pos
+	_uses_bezier = true
+	_curve_duration = maxf(bezier_duration, 0.05)
+	_curve_t = 0.0
+	_p0 = spawn_pos
+	_p1 = control_1
+	_p2 = control_2
+	_p3 = end_pos
+	_direction = (end_pos - spawn_pos).normalized()
+	if _direction.is_zero_approx():
+		_direction = Vector2.RIGHT
+	rotation = _direction.angle()
 
 
 func _process(delta: float) -> void:
@@ -46,7 +71,27 @@ func _process(delta: float) -> void:
 		queue_free()
 		return
 
-	# Traslación lineal en coordenadas de mundo
+	if _uses_bezier:
+		_process_bezier(delta)
+	else:
+		global_position += _direction * speed * delta
+
+
+func _process_bezier(delta: float) -> void:
+	if _curve_t < 1.0:
+		_curve_t = minf(_curve_t + delta / _curve_duration, 1.0)
+		global_position = BezierMath.cubic_bezier(_p0, _p1, _p2, _p3, _curve_t)
+		var tangent: Vector2 = BezierMath.cubic_bezier_derivative(_p0, _p1, _p2, _p3, _curve_t)
+		if not tangent.is_zero_approx():
+			rotation = tangent.angle()
+		if _curve_t >= 1.0:
+			_direction = tangent.normalized()
+			if _direction.is_zero_approx():
+				_direction = (_p3 - _p2).normalized()
+			if _direction.is_zero_approx():
+				_direction = Vector2.RIGHT
+			return
+
 	global_position += _direction * speed * delta
 
 
