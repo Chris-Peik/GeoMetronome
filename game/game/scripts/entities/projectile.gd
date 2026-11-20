@@ -40,7 +40,6 @@ enum TrajectoryMode { LINEAR, BEZIER }
 
 # ── Estado interno ────────────────────────────────────────────────────────────
 var _direction: Vector2 = Vector2.RIGHT   # Dirección lineal (normalizado)
-var _origin: Vector2 = Vector2.ZERO       # Posición inicial en mundo
 
 ## Puntos de control Bézier en coordenadas de mundo
 var _p0: Vector2
@@ -65,7 +64,6 @@ func _ready() -> void:
 func init_linear(spawn_pos: Vector2, shoot_dir: Vector2) -> void:
 	trajectory_mode = TrajectoryMode.LINEAR
 	global_position = spawn_pos
-	_origin = spawn_pos
 	_direction = shoot_dir.normalized()
 	rotation = _direction.angle()
 
@@ -74,7 +72,6 @@ func init_linear(spawn_pos: Vector2, shoot_dir: Vector2) -> void:
 func init_bezier(spawn_pos: Vector2, shoot_dir: Vector2, curve_side: int, total_dist: float = 450.0) -> void:
 	trajectory_mode = TrajectoryMode.BEZIER
 	global_position = spawn_pos
-	_origin = spawn_pos
 
 	_p0 = spawn_pos
 	_p3 = spawn_pos + shoot_dir * total_dist

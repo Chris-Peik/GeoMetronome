@@ -391,11 +391,14 @@ func _get_valid_spawn_position() -> Vector2:
 		if candidate.distance_squared_to(player_pos) >= min_dist_sq:
 			return candidate
 
-	# Fallback geométrico en caso de agotar intentos: proyectar a distancia segura en dirección opuesta
-	var fallback_dir: Vector2 = (player_pos - Vector2.ZERO).normalized()
+	# Fallback geométrico: proyectar lejos del jugador y mantener dentro de la arena.
+	var fallback_dir: Vector2 = (Vector2.ZERO - player_pos).normalized()
 	if fallback_dir.is_zero_approx():
 		fallback_dir = Vector2.UP
-	return -fallback_dir * min_spawn_distance_from_player
+	var fallback_pos: Vector2 = player_pos + fallback_dir * min_spawn_distance_from_player
+	fallback_pos.x = clampf(fallback_pos.x, -ARENA_HALF_W + margin, ARENA_HALF_W - margin)
+	fallback_pos.y = clampf(fallback_pos.y, -ARENA_HALF_H + margin, ARENA_HALF_H - margin)
+	return fallback_pos
 
 
 # ─────────────────────────────────────────────────────────────────────────────
@@ -405,15 +408,17 @@ func _get_valid_spawn_position() -> Vector2:
 ## Concepto: draw_rect() en Node2D trabaja en coordenadas locales del nodo
 ## (que para la raíz Main coinciden con las coordenadas de mundo).
 func _draw() -> void:
-	# Rectángulo de la arena (borde visible)
+	# Rectángulo de la arena
 	var arena_rect := Rect2(
 		Vector2(-ARENA_HALF_W, -ARENA_HALF_H),
 		Vector2(ARENA_W, ARENA_H)
 	)
-	draw_rect(arena_rect, Color(0.25, 0.35, 0.55, 1.0), false, 3.0)
 
 	# Fondo oscuro semitransparente dentro de la arena
 	draw_rect(arena_rect, Color(0.05, 0.07, 0.12, 0.92), true)
+
+	# Borde visible de la arena (dibujado después para no quedar cubierto)
+	draw_rect(arena_rect, Color(0.25, 0.35, 0.55, 1.0), false, 3.0)
 
 	# ── Cuadrícula de referencia (cada 200 px) ─────────────────────────────
 	var grid_color := Color(0.15, 0.20, 0.30, 0.6)
