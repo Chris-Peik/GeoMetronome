@@ -1,128 +1,166 @@
-[gd_scene load_steps=4 format=3]
+[gd_scene format=3 uid="uid://fr22fycs6c54"]
 
-[ext_resource type="Script" path="res://scripts/ui/hud.gd" id="1_hud"]
+[ext_resource type="Script" uid="uid://cbisw22j3hefj" path="res://scripts/ui/hud.gd" id="1_hud"]
+[ext_resource type="FontFile" uid="uid://dbidck6gpu7gu" path="res://assets/fonts/at01.ttf" id="2_hqnrr"]
 
-[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_panel"]
-bg_color = Color(0.015, 0.03, 0.06, 0.78)
-border_width_left = 1
-border_width_top = 1
-border_width_right = 1
-border_width_bottom = 1
-border_color = Color(0.2, 0.85, 1, 0.45)
-corner_radius_top_left = 6
-corner_radius_top_right = 6
-corner_radius_bottom_right = 6
-corner_radius_bottom_left = 6
-content_margin_left = 12.0
-content_margin_top = 10.0
-content_margin_right = 12.0
-content_margin_bottom = 10.0
+[sub_resource type="Theme" id="Theme_odlsx"]
+Label/font_sizes/font_size = 48
+Label/fonts/font = ExtResource("2_hqnrr")
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_ouso4"]
+bg_color = Color(0, 0.7274879, 0.20904034, 1)
+border_width_left = 4
+border_width_top = 4
+border_width_right = 4
+border_width_bottom = 4
+
+[sub_resource type="Theme" id="Theme_r6c0r"]
 
 [sub_resource type="StyleBoxFlat" id="StyleBoxFlat_gameover"]
+content_margin_left = 24.0
+content_margin_top = 22.0
+content_margin_right = 24.0
+content_margin_bottom = 22.0
 bg_color = Color(0.03, 0.05, 0.09, 0.97)
 border_width_left = 2
 border_width_top = 2
 border_width_right = 2
 border_width_bottom = 2
-border_color = Color(1.0, 0.85, 0.3, 0.9)
+border_color = Color(1, 0.85, 0.3, 0.9)
 corner_radius_top_left = 10
 corner_radius_top_right = 10
 corner_radius_bottom_right = 10
 corner_radius_bottom_left = 10
-content_margin_left = 24.0
-content_margin_top = 22.0
-content_margin_right = 24.0
-content_margin_bottom = 22.0
 
-[node name="HUD" type="CanvasLayer"]
+[node name="HUD" type="CanvasLayer" unique_id=2069746491]
 process_mode = 3
 layer = 10
 script = ExtResource("1_hud")
 
-[node name="Panel" type="PanelContainer" parent="."]
-anchors_preset = 10
+[node name="HUDRoot" type="Control" parent="." unique_id=1041374569]
+layout_mode = 3
+anchors_preset = 15
 anchor_right = 1.0
+anchor_bottom = 1.0
 grow_horizontal = 2
-offset_left = 16.0
-offset_top = 12.0
-offset_right = -16.0
-offset_bottom = 168.0
-mouse_filter = 2
-theme_override_styles/panel = SubResource("StyleBoxFlat_panel")
+grow_vertical = 2
+theme = SubResource("Theme_odlsx")
 
-[node name="Rows" type="VBoxContainer" parent="Panel"]
+[node name="Rows" type="VBoxContainer" parent="HUDRoot" unique_id=1966346562]
+layout_mode = 0
+offset_left = 28.0
+offset_top = 22.0
+offset_right = 1124.0
+offset_bottom = 158.0
 theme_override_constants/separation = 6
 
-[node name="FirstRow" type="HBoxContainer" parent="Panel/Rows"]
+[node name="FirstRow" type="HBoxContainer" parent="HUDRoot/Rows" unique_id=1881971315]
+layout_mode = 2
+size_flags_horizontal = 4
 theme_override_constants/separation = 18
 
-[node name="TimeLabel" type="Label" parent="Panel/Rows/FirstRow"]
+[node name="TimeLabel" type="Label" parent="HUDRoot/Rows/FirstRow" unique_id=851068208]
 unique_name_in_owner = true
+layout_mode = 2
 text = "Tiempo: 00:00 / 01:15"
-theme_override_font_sizes/font_size = 18
 
-[node name="WaveLabel" type="Label" parent="Panel/Rows/FirstRow"]
+[node name="WaveLabel" type="Label" parent="HUDRoot/Rows/FirstRow" unique_id=717407730]
 unique_name_in_owner = true
-text = "Oleada: 1/3 · Calentamiento"
-theme_override_font_sizes/font_size = 18
+layout_mode = 2
+text = "| Oleada: 1/3 - Calentamiento"
 
-[node name="BpmLabel" type="Label" parent="Panel/Rows/FirstRow"]
+[node name="BpmLabel" type="Label" parent="HUDRoot/Rows/FirstRow" unique_id=1114687105]
 unique_name_in_owner = true
-text = "BPM: 150 | Beat: 0"
-theme_override_font_sizes/font_size = 18
+layout_mode = 2
+text = "| Beat: 0"
 
-[node name="BeatIndicator" type="ColorRect" parent="Panel/Rows/FirstRow"]
+[node name="BeatIndicator" type="ColorRect" parent="HUDRoot/Rows/FirstRow" unique_id=723749362]
 unique_name_in_owner = true
 custom_minimum_size = Vector2(12, 12)
+layout_mode = 2
 color = Color(0.2, 0.9, 1, 0.12)
 
-[node name="SecondRow" type="HBoxContainer" parent="Panel/Rows"]
-theme_override_constants/separation = 10
+[node name="Rows2" type="VBoxContainer" parent="HUDRoot" unique_id=1085841597]
+propagate_maximum_size = false
+layout_mode = 1
+anchors_preset = 2
+anchor_top = 1.0
+anchor_bottom = 1.0
+offset_top = -38.0
+offset_right = 473.0
+grow_vertical = 0
+theme_override_constants/separation = 6
 
-[node name="HealthLabel" type="Label" parent="Panel/Rows/SecondRow"]
+[node name="FirstRow" type="HBoxContainer" parent="HUDRoot/Rows2" unique_id=1307914390]
+layout_mode = 2
+size_flags_vertical = 0
+theme_override_constants/separation = 18
+
+[node name="HealthLabel" type="Label" parent="HUDRoot/Rows2/FirstRow" unique_id=1829860203]
 unique_name_in_owner = true
 custom_minimum_size = Vector2(112, 0)
+layout_mode = 2
 text = "Vida: 100 / 100"
-theme_override_font_sizes/font_size = 17
 
-[node name="HealthBar" type="ProgressBar" parent="Panel/Rows/SecondRow"]
+[node name="HealthBar" type="ProgressBar" parent="HUDRoot/Rows2/FirstRow" unique_id=1631350664]
 unique_name_in_owner = true
-custom_minimum_size = Vector2(260, 18)
-max_value = 100.0
+custom_minimum_size = Vector2(260, 25)
+layout_mode = 2
+size_flags_vertical = 4
+theme_override_styles/fill = SubResource("StyleBoxFlat_ouso4")
 step = 1.0
 value = 100.0
+rounded = true
 show_percentage = false
 
-[node name="ThirdRow" type="HBoxContainer" parent="Panel/Rows"]
-theme_override_constants/separation = 10
+[node name="Rows3" type="VBoxContainer" parent="HUDRoot" unique_id=1323266018]
+layout_mode = 1
+anchors_preset = 5
+anchor_left = 0.5
+anchor_right = 0.5
+offset_left = -548.0
+offset_right = 548.0
+offset_bottom = 136.0
+grow_horizontal = 2
+theme_override_constants/separation = 6
 
-[node name="BossLabel" type="Label" parent="Panel/Rows/ThirdRow"]
+[node name="FirstRow" type="HBoxContainer" parent="HUDRoot/Rows3" unique_id=2046909531]
+layout_mode = 2
+size_flags_horizontal = 4
+size_flags_vertical = 10
+theme_override_constants/separation = 18
+
+[node name="BossLabel" type="Label" parent="HUDRoot/Rows3/FirstRow" unique_id=1855133204]
 unique_name_in_owner = true
-custom_minimum_size = Vector2(112, 0)
-text = "Jefe: 300 / 300"
-theme_override_font_sizes/font_size = 17
 visible = false
+custom_minimum_size = Vector2(112, 0)
+layout_mode = 2
+text = "Jefe: 300 / 300"
 
-[node name="BossBar" type="ProgressBar" parent="Panel/Rows/ThirdRow"]
+[node name="BossBar" type="ProgressBar" parent="HUDRoot/Rows3/FirstRow" unique_id=1247432139]
 unique_name_in_owner = true
-custom_minimum_size = Vector2(260, 18)
+visible = false
+modulate = Color(1, 0.35, 0.35, 1)
+custom_minimum_size = Vector2(260, 25)
+layout_mode = 2
+size_flags_vertical = 4
 max_value = 300.0
 step = 1.0
 value = 300.0
 show_percentage = false
-modulate = Color(1.0, 0.35, 0.35, 1.0)
-visible = false
 
-[node name="GameOverOverlay" type="ColorRect" parent="."]
+[node name="GameOverOverlay" type="ColorRect" parent="HUDRoot" unique_id=2068014977]
 unique_name_in_owner = true
+visible = false
+layout_mode = 1
 anchors_preset = 15
 anchor_right = 1.0
 anchor_bottom = 1.0
+theme = SubResource("Theme_r6c0r")
 color = Color(0.01, 0.02, 0.04, 0.74)
-visible = false
 
-[node name="ResultPanel" type="PanelContainer" parent="GameOverOverlay"]
-anchors_preset = 8
+[node name="ResultPanel" type="PanelContainer" parent="HUDRoot/GameOverOverlay" unique_id=1528865542]
+layout_mode = 0
 anchor_left = 0.5
 anchor_top = 0.5
 anchor_right = 0.5
@@ -133,24 +171,26 @@ offset_right = 240.0
 offset_bottom = 120.0
 theme_override_styles/panel = SubResource("StyleBoxFlat_gameover")
 
-[node name="ResultBox" type="VBoxContainer" parent="GameOverOverlay/ResultPanel"]
+[node name="ResultBox" type="VBoxContainer" parent="HUDRoot/GameOverOverlay/ResultPanel" unique_id=456407033]
+layout_mode = 2
 theme_override_constants/separation = 18
 
-[node name="ResultLabel" type="Label" parent="GameOverOverlay/ResultPanel/ResultBox"]
+[node name="ResultLabel" type="Label" parent="HUDRoot/GameOverOverlay/ResultPanel/ResultBox" unique_id=43937730]
 unique_name_in_owner = true
 custom_minimum_size = Vector2(420, 0)
+layout_mode = 2
 text = "VICTORIA"
 horizontal_alignment = 1
-theme_override_font_sizes/font_size = 34
 
-[node name="ResultDetailLabel" type="Label" parent="GameOverOverlay/ResultPanel/ResultBox"]
+[node name="ResultDetailLabel" type="Label" parent="HUDRoot/GameOverOverlay/ResultPanel/ResultBox" unique_id=433188923]
 unique_name_in_owner = true
 custom_minimum_size = Vector2(420, 0)
-text = "El jefe final ha caído."
+layout_mode = 2
+text = "El jefe final ha caido."
 horizontal_alignment = 1
-theme_override_font_sizes/font_size = 18
 
-[node name="RestartButton" type="Button" parent="GameOverOverlay/ResultPanel/ResultBox"]
+[node name="RestartButton" type="Button" parent="HUDRoot/GameOverOverlay/ResultPanel/ResultBox" unique_id=852534317]
 unique_name_in_owner = true
 custom_minimum_size = Vector2(220, 48)
+layout_mode = 2
 text = "Reiniciar (R / Enter)"

@@ -218,7 +218,7 @@ func _end_game(result: int) -> void:
 	if result == GameState.VICTORY:
 		_hud.show_game_over("VICTORIA", "El jefe final ha sido derrotado.")
 	else:
-		_hud.show_game_over("DERROTA", "La vida del jugador llegó a cero.")
+		_hud.show_game_over("DERROTA", "La nave se destruyo.")
 
 	get_tree().paused = true
 	print("Fin de partida: ", result)
